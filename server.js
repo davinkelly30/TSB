@@ -2970,7 +2970,14 @@ async function startServer() {
     });
   } catch (error) {
     const type = /^[A-Za-z][A-Za-z0-9]*$/.test(error?.name || '') ? error.name : 'UnknownError';
-    console.error(`Startup failed during ${stage} (${type}).`);
+    const message = String(error?.message || '');
+    const reason = !process.env.MONGO_URI ? 'missing MONGO_URI'
+      : !/^mongodb(\+srv)?:\/\//.test(process.env.MONGO_URI) ? 'invalid URI scheme'
+      : /authentication failed|bad auth|auth failed/i.test(message) ? 'authentication rejected'
+      : /ENOTFOUND|querySrv|DNS/i.test(message) ? 'DNS lookup failed'
+      : /IP.*allow|whitelist|network|timed out|ECONNREFUSED|server selection/i.test(message) ? 'network or server selection'
+      : 'check database configuration';
+    console.error(`Startup failed during ${stage} (${type}): ${reason}.`);
     await mongoose.disconnect();
     process.exitCode = 1;
   }
