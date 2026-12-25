@@ -2950,20 +2950,27 @@ require('./rentals-api').setupRentals(app,mongoose,RFQ,authenticateToken);
 
 // Do not accept traffic until MongoDB and required indexes are ready.
 async function startServer() {
+  let stage = 'database connection';
   try {
     await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+    stage = 'database indexes';
     await Promise.all(Object.values(mongoose.models).map(model => model.init()));
+    stage = 'parts initialization';
     await initializeParts();
+    stage = 'manual initialization';
     await initializeManuals();
+    stage = 'generator initialization';
     await initializeGenerators();
+    stage = 'HTTP listener';
     const server = app.listen(PORT, () => console.log('Server running on port ' + PORT));
     server.on('error', async () => {
       console.error('Server could not start listening.');
       await mongoose.disconnect();
       process.exitCode = 1;
     });
-  } catch {
-    console.error('Startup failed: check database access and configuration.');
+  } catch (error) {
+    const type = /^[A-Za-z][A-Za-z0-9]*$/.test(error?.name || '') ? error.name : 'UnknownError';
+    console.error(`Startup failed during ${stage} (${type}).`);
     await mongoose.disconnect();
     process.exitCode = 1;
   }
