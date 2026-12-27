@@ -1,1 +1,16 @@
 #offeredGenerators{max-width:1180px;margin:50px auto;padding:24px}#offeredGenerators>label{display:block;margin:16px 0 8px;font-weight:700}#offeredGenerators input,#offeredGenerators select{width:100%;max-width:480px;padding:14px;border:1px solid #ccd5df;border-radius:8px;font:inherit}.offered-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.offered-grid article{border:1px solid #dce4ec;border-radius:16px;padding:24px;background:#fff}.offered-grid h3{color:#0b1f3b}.offered-grid a{display:block;margin:16px 0}.offered-grid button,#generatorMore{padding:14px;background:#0b1f3b;color:white;border:0;border-radius:8px;cursor:pointer;min-height:44px}#generatorMore{margin-top:24px}@media(max-width:800px){.offered-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.offered-grid{grid-template-columns:1fr}}
+.generator-section-heading{margin:0 0 22px}
+.generator-section-heading .catalog-eyebrow{margin:0 0 8px;color:#17805c;font-size:12px;font-weight:800;letter-spacing:.14em}
+.generator-section-heading h2{margin:0;color:#102a47;font-size:clamp(27px,3.4vw,38px);line-height:1.15}
+.generator-section-heading p:last-child{max-width:720px;margin:10px 0 0;color:#5b6b7b;font-size:15px;line-height:1.6}
+.generator-filters{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin:0 0 18px;padding:15px;border:1px solid #e1e8ee;border-radius:10px;background:#fff}
+.generator-filters label{display:flex;flex-direction:column;gap:7px;color:#34495c;font-size:12px;font-weight:700}
+.generator-filters input,.generator-filters select{box-sizing:border-box;min-width:230px;padding:11px 12px;border:1px solid #cbd5df;border-radius:7px;background:#fff;color:#182b3d;font:14px Arial,sans-serif}
+.generator-filters #generatorCount{margin:0 0 0 auto;color:#64748b;font-size:13px}
+.offered-grid .generator-card{display:flex;flex-direction:column;min-height:180px;border:1px solid #dfe7ec;border-radius:11px;padding:19px;background:#fff;box-shadow:0 4px 16px #102a4708}
+.offered-grid .generator-card>span{color:#17805c;font-size:10px;font-weight:800;letter-spacing:.12em}
+.offered-grid .generator-card h3{margin:8px 0;color:#102a47;font-size:20px}
+.offered-grid .generator-card p{margin:0;color:#607181;font-size:13px;line-height:1.5}
+.offered-grid .generator-card a{margin:12px 0 0;color:#126744;font-size:13px;font-weight:700;text-decoration:none}
+.offered-grid .generator-card button{margin-top:auto;padding:11px 13px;background:#102a47;font-size:13px;font-weight:700}
+@media(max-width:600px){.generator-filters{align-items:stretch;flex-direction:column}.generator-filters label,.generator-filters input,.generator-filters select{width:100%;min-width:0}.generator-filters #generatorCount{margin:0}}

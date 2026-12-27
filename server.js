@@ -111,14 +111,7 @@ const RFQ = mongoose.model("RFQ", rfqSchema);
    PRODUCTS SCHEMA
 ========================= */
 
-const productSchema = new mongoose.Schema({
-  name: String,
-  category: String,
-  description: String,
-  image: String
-});
-
-const Product = mongoose.model("Product", productSchema);
+const Product = require('./product-model')(mongoose);
 
 /* =========================================================
    SITE ASSESSMENT SCHEMA
@@ -744,6 +737,55 @@ app.post("/products", authenticateToken, async (req, res) => {
     res.status(500).json({
       error: "Failed to add product"
     });
+  }
+});
+
+app.post("/products/import/rehlko-catalog", authenticateToken, async (req, res) => {
+  try {
+    const result = await require('./product-catalog-import').importRehlkoCatalog(Product);
+    res.json(result);
+  } catch {
+    res.status(500).json({ error: "Failed to import Rehlko catalog listings" });
+  }
+});
+
+app.put("/products/:id", authenticateToken, async (req, res) => {
+  const fields = ["name", "category", "description", "image", "manufacturer", "partNumber", "compatibleModels"];
+  const update = {};
+  for (const field of fields) {
+    if (req.body?.[field] !== undefined) {
+      if (typeof req.body[field] !== "string" || req.body[field].length > 5000) {
+        return res.status(400).json({ error: "Invalid product details" });
+      }
+      update[field] = req.body[field].trim();
+    }
+  }
+  if (req.body?.featuredOnHomepage !== undefined) {
+    if (typeof req.body.featuredOnHomepage !== "boolean") {
+      return res.status(400).json({ error: "Invalid homepage feature selection" });
+    }
+    update.featuredOnHomepage = req.body.featuredOnHomepage;
+  }
+  if (update.name !== undefined && !update.name) return res.status(400).json({ error: "Product name is required" });
+  if (Object.keys(update).length === 0) return res.status(400).json({ error: "No product changes supplied" });
+  try {
+    const product = await Product.findByIdAndUpdate(req.params.id, { $set: update }, { new: true, runValidators: true });
+    if (!product) return res.status(404).json({ error: "Product not found" });
+    res.json({ message: "Product updated", product });
+  } catch {
+    res.status(500).json({ error: "Failed to update product" });
+  }
+});
+
+app.get("/products/homepage-featured", async (req, res) => {
+  try {
+    const products = await Product.find({ featuredOnHomepage: true })
+      .select("name category description image manufacturer partNumber compatibleModels featuredOnHomepage")
+      .sort({ name: 1 });
+    res.json(products);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch featured products" });
   }
 });
 

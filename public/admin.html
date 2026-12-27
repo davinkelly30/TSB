@@ -1516,8 +1516,16 @@
 
           <div>
             <h1>Product Catalog</h1>
-            <p>Manage parts and products available on the website.</p>
+            <p>Manage every imported part. Choose which products appear on the homepage; the full inventory stays in Catalog.</p>
           </div>
+
+          <button
+            class="btn btn-secondary"
+            id="importRehlkoCatalogButton"
+            onclick="importRehlkoCatalog()"
+          >
+            Import Rehlko catalog
+          </button>
 
           <button
             class="btn btn-accent"
@@ -1568,7 +1576,7 @@
 
             <div class="full">
               <label>Compatible Generator Models</label>
-              <input id="productCompatibleModels" />
+              <input id="productCompatibleModels" placeholder="Add verified generator model numbers" />
             </div>
 
             <div class="full">
@@ -1607,6 +1615,8 @@
         </div>
 
 
+        <label for="productCatalogSearch">Search products by name or part number</label>
+        <input id="productCatalogSearch" type="search" placeholder="Enter a part number or product name" />
         <div id="productList"></div>
 
       </section>
@@ -4862,12 +4872,67 @@ ${Array.from({length:Math.min(3,rfq.photoCount||0)},(_,i)=>`<button class="btn b
   }
 
 
+  async function importRehlkoCatalog() {
+    if (!window.TSBAccess.allowed("products.manage")) {
+      showToast("Your access level does not allow product imports.", "error");
+      return;
+    }
+
+    const button = document.getElementById("importRehlkoCatalogButton");
+    if (button.disabled) return;
+    button.disabled = true;
+    const label = button.textContent;
+    button.textContent = "Importing listings...";
+
+    try {
+      const result = await apiFetch("/products/import/rehlko-catalog", {
+        method: "POST",
+        body: JSON.stringify({})
+      });
+      await loadProducts();
+      const imageNotice = result.imagesUpdated ? `; ${result.imagesUpdated} listing images updated` : "";
+      showToast(`${result.inserted} new listings added; ${result.alreadyPresent} already in the database${imageNotice}.`, "success");
+    } catch (error) {
+      showToast(error.message || "Could not import the Rehlko listings.", "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  }
+
+
+  async function toggleHomepageFeature(id) {
+    if (!window.TSBAccess.allowed("products.manage")) {
+      showToast("Your access level does not allow product updates.", "error");
+      return;
+    }
+    const product = products.find(item => item._id === id);
+    if (!product) return;
+    const nextValue = !product.featuredOnHomepage;
+    try {
+      await apiFetch(`/products/${encodeURIComponent(id)}`, {
+        method: "PUT",
+        body: JSON.stringify({ featuredOnHomepage: nextValue })
+      });
+      product.featuredOnHomepage = nextValue;
+      renderProducts();
+      showToast(nextValue ? "Product selected for the homepage." : "Product removed from the homepage.", "success");
+    } catch (error) {
+      showToast(error.message || "Could not update homepage selection.", "error");
+    }
+  }
+
   function renderProducts() {
 
     const container =
       document.getElementById(
         "productList"
       );
+    const searchTerm = document.getElementById("productCatalogSearch").value.trim().toLowerCase();
+    const matchingProducts = products.filter(product =>
+      [product.name, product.partNumber, product.category, product.manufacturer, product.description, product.compatibleModels]
+        .some(value => String(value || "").toLowerCase().includes(searchTerm))
+    );
 
 
     if (!products.length) {
@@ -4882,12 +4947,17 @@ ${Array.from({length:Math.min(3,rfq.photoCount||0)},(_,i)=>`<button class="btn b
 
     }
 
+    if (!matchingProducts.length) {
+      container.innerHTML = '<div class="empty">No products match that search.</div>';
+      return;
+    }
+
 
     container.innerHTML = `
 
       <div class="product-grid">
 
-        ${products.map(product => `
+        ${matchingProducts.map(product => `
 
           <div class="product-card">
 
@@ -4941,15 +5011,23 @@ ${Array.from({length:Math.min(3,rfq.photoCount||0)},(_,i)=>`<button class="btn b
 
               <p>
                 <strong>Models:</strong>
-                ${escapeHtml(product.compatibleModels || "—")}
+                ${escapeHtml(product.compatibleModels || "Not listed — verify by generator model and serial number")}
               </p>
 
-              <p class="muted">
-                ${escapeHtml(product.description || "")}
-              </p>
-
+              ${product.description && !/^Listed in the public Millennium Power Systems Rehlko parts shop/i.test(product.description) ? `<p class="muted">${escapeHtml(product.description)}</p>` : ""}
 
               <div class="card-actions">
+
+                <span class="badge ${product.featuredOnHomepage ? "badge-success" : ""}">
+                  ${product.featuredOnHomepage ? "On homepage" : "Catalog only"}
+                </span>
+
+                <button
+                  class="btn ${product.featuredOnHomepage ? "btn-accent" : "btn-secondary"} btn-small"
+                  onclick="toggleHomepageFeature('${product._id}')"
+                >
+                  ${product.featuredOnHomepage ? "Remove from homepage" : "Show on homepage"}
+                </button>
 
                 <button
                   class="btn btn-secondary btn-small"
@@ -4978,6 +5056,8 @@ ${Array.from({length:Math.min(3,rfq.photoCount||0)},(_,i)=>`<button class="btn b
     `;
 
   }
+
+  document.getElementById("productCatalogSearch").addEventListener("input", renderProducts);
 
 
   function openProductForm() {
